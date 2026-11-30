@@ -36,6 +36,9 @@ These rules overrule the argent rule file and the argent skills.
    On Android, pass `--avdName "$SIMPORTER_DEVICE"` instead; the result gives the adb serial that
    the argent tools need. Do not call the `boot-device` MCP tool: a shell command cannot wrap it.
    The argent MCP tools see and drive a device that was booted this way.
+   Skip this step for a physical phone that you claimed by its serial: it already runs, and
+   `$SIMPORTER_DEVICE` is the adb serial that the argent tools need. Never pass the serial as
+   `--avdName`.
 2. Skip the argent step that checks port 8081 with `lsof`. Start Metro on the granted port and pass
    that port to every argent debugger tool.
 3. Do not call `stop-metro` on a Metro that you did not start.
