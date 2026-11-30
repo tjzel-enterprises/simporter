@@ -1,6 +1,6 @@
 [package]
 name = "simporter"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.91"
 description = "Claim broker for iOS simulators, Android emulators and TCP ports shared by parallel AI agents"
