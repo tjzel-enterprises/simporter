@@ -7,6 +7,18 @@ use super::{Device, Platform, run_capture};
 use crate::config::Config;
 
 pub fn discover() -> Result<Vec<Device>> {
+    let phones = physical_phones().unwrap_or_default();
+    match emulators() {
+        Ok(mut devices) => {
+            devices.extend(phones);
+            Ok(devices)
+        }
+        Err(_) if !phones.is_empty() => Ok(phones),
+        Err(error) => Err(error),
+    }
+}
+
+fn emulators() -> Result<Vec<Device>> {
     let emulator = tool("emulator/emulator")?;
     let listed = run_capture(&emulator, &["-list-avds"])?;
     let booted = booted_avds().unwrap_or_default();
@@ -20,10 +32,43 @@ pub fn discover() -> Result<Vec<Device>> {
             platform: Platform::Android,
             running: booted.contains_key(name),
             managed: false,
+            physical: false,
             serial: booted.get(name).cloned(),
         })
         .collect();
     Ok(devices)
+}
+
+fn physical_phones() -> Result<Vec<Device>> {
+    let adb = tool("platform-tools/adb")?;
+    let listed = run_capture(&adb, &["devices", "-l"])?;
+    Ok(parse_phones(&listed))
+}
+
+pub fn parse_phones(listed: &str) -> Vec<Device> {
+    listed
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            let serial = parts.next()?;
+            if parts.next()? != "device" || serial.starts_with("emulator-") {
+                return None;
+            }
+            let model = parts
+                .find_map(|part| part.strip_prefix("model:"))
+                .unwrap_or("android-phone");
+            Some(Device {
+                id: serial.to_string(),
+                name: format!("{model} ({serial})"),
+                platform: Platform::Android,
+                running: true,
+                managed: true,
+                physical: true,
+                serial: Some(serial.to_string()),
+            })
+        })
+        .collect()
 }
 
 pub fn create_command(
@@ -194,6 +239,22 @@ fn which(program: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adb_lists_ready_physical_phones_only() {
+        let listed = "List of devices attached\n\
+            39251FDJH00EH2         device usb:1-2 product:shiba model:Pixel_8 device:shiba transport_id:1\n\
+            emulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 transport_id:2\n\
+            ABCDEF123              unauthorized usb:1-1 transport_id:3\n\
+            XYZ987                 offline\n";
+        let phones = parse_phones(listed);
+        assert_eq!(phones.len(), 1);
+        let phone = &phones[0];
+        assert_eq!(phone.id, "39251FDJH00EH2");
+        assert_eq!(phone.name, "Pixel_8 (39251FDJH00EH2)");
+        assert_eq!(phone.serial.as_deref(), Some("39251FDJH00EH2"));
+        assert!(phone.physical && phone.managed && phone.running);
+    }
 
     #[test]
     fn api_key_orders_levels_numerically() {

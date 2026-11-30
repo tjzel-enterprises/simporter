@@ -44,6 +44,8 @@ struct ScriptedDevice {
     running: bool,
     #[serde(default)]
     serial: Option<String>,
+    #[serde(default)]
+    physical: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -53,6 +55,7 @@ pub struct Device {
     pub platform: Platform,
     pub running: bool,
     pub managed: bool,
+    pub physical: bool,
     pub serial: Option<String>,
 }
 
@@ -114,7 +117,8 @@ fn scripted(config: &Config, platform: Option<Platform>, path: &Path) -> Result<
         .into_iter()
         .filter(|entry| platform.is_none_or(|wanted| wanted == entry.platform))
         .map(|entry| Device {
-            managed: naming::is_managed(config, entry.platform, &entry.name),
+            managed: entry.physical || naming::is_managed(config, entry.platform, &entry.name),
+            physical: entry.physical,
             id: entry.id,
             name: entry.name,
             platform: entry.platform,
@@ -129,7 +133,7 @@ fn discover_one(config: &Config, platform: Platform) -> Result<Vec<Device>> {
         Platform::Ios => ios::discover()?,
         Platform::Android => android::discover()?,
     };
-    for device in &mut devices {
+    for device in devices.iter_mut().filter(|device| !device.physical) {
         device.managed = naming::is_managed(config, platform, &device.name);
     }
     Ok(devices)

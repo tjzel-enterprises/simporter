@@ -6,7 +6,8 @@ Several AI agents share this machine. They collide on simulators, emulators and 
 1. **Never use a port you were not granted.** Something already listening on 8081 is another
    agent's Metro, not yours.
 2. **Never free a port by killing its holder.** No `kill`, no `fuckport`, no `pkill -f metro`.
-3. **Never touch a device whose name does not carry the `Agent` suffix.** It belongs to the human.
+3. **Never touch a device simporter did not give you.** A simulator or emulator without the
+   `Agent` suffix belongs to the human.
 4. **Release when you finish**, or hold the lease under `simporter run`.
 5. **Run builds and simulator boots as `simporter heavy -- <command>`.** It waits for a free slot.
 

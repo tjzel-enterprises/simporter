@@ -22,8 +22,9 @@ Hold a simporter lease before you do any of these:
    agent's Metro, not yours. Do not attach to it. Do not assume it serves your project.
 2. **Never free a port by killing its holder.** No `kill`, no `fuckport`, no `pkill -f metro`.
    The holder is another agent doing real work. Ask simporter for a different port.
-3. **Never touch a device simporter did not give you.** Only devices whose name carries the
-   `Agent` suffix are shared. Every other simulator belongs to the human at the keyboard.
+3. **Never touch a device simporter did not give you.** Only simulators and emulators whose name
+   carries the `Agent` suffix are shared. Every other simulator belongs to the human at the
+   keyboard. A physical phone is yours only after you claim it by its serial (see below).
 4. **Release when you finish**, or hold the lease under `simporter run` so it releases itself.
 5. **Run heavy work through `simporter heavy`.** See "Heavy work" below.
 
@@ -77,6 +78,18 @@ Pass the granted port everywhere: to `--port` on the bundler, and to every debug
 call that would otherwise default to 8081.
 
 A lease lasts 30 minutes. For longer work run `simporter renew`.
+
+## Physical Android phones
+
+`simporter status` lists every phone that `adb devices` shows as ready, in the `physical` pool.
+A plain claim never hands out a phone. Claim one only when the user asked you to use it, by its
+adb serial:
+
+```sh
+simporter claim --platform android --device 39251FDJH00EH2 --ports metro --json
+```
+
+`SIMPORTER_DEVICE` is then the serial for `adb -s`. simporter never shuts a phone down.
 
 ## Holding more than one device
 

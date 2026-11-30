@@ -462,7 +462,9 @@ fn select_device(
 
     let mut free: Vec<Device> = discovered
         .iter()
-        .filter(|device| device.managed && state.holder_of_device(&device.id).is_none())
+        .filter(|device| {
+            device.managed && !device.physical && state.holder_of_device(&device.id).is_none()
+        })
         .cloned()
         .collect();
     free.sort_by_key(|device| (!device.running, device.name.clone()));
@@ -561,7 +563,13 @@ fn build_status(config: &Config, state: &State, discovered: &[Device], now: u64)
             name: device.name.clone(),
             platform: device.platform,
             running: device.running,
-            pool: if device.managed { "agent" } else { "unmanaged" },
+            pool: if device.physical {
+                "physical"
+            } else if device.managed {
+                "agent"
+            } else {
+                "unmanaged"
+            },
             held_by: state
                 .holder_of_device(&device.id)
                 .map(|claim| claim.owner.clone()),
@@ -603,7 +611,10 @@ fn build_status(config: &Config, state: &State, discovered: &[Device], now: u64)
 }
 
 fn shutdown_at(config: &Config, state: &State, device: &Device) -> Option<u64> {
-    let unleased = device.managed && device.running && state.holder_of_device(&device.id).is_none();
+    let unleased = device.managed
+        && !device.physical
+        && device.running
+        && state.holder_of_device(&device.id).is_none();
     if !unleased || config.reap_unleased_after_secs == 0 {
         return None;
     }

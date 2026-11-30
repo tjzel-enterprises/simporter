@@ -55,7 +55,10 @@ pub fn track(state: &mut State, found: &[Device], now: u64, after: u64) -> Vec<(
         .map(String::from)
         .collect();
     let mut due = Vec::new();
-    for device in found.iter().filter(|device| device.managed) {
+    for device in found
+        .iter()
+        .filter(|device| device.managed && !device.physical)
+    {
         if state.holder_of_device(&device.id).is_some() || reserved.contains(&device.name) {
             state.device_first_unleased.remove(&device.id);
             continue;
@@ -326,6 +329,7 @@ mod tests {
             platform: Platform::Ios,
             running,
             managed,
+            physical: false,
             serial: None,
         }
     }
@@ -366,6 +370,16 @@ mod tests {
         let found = [device("A", "iPhone 17 Pro Agent 1", true, true)];
         let due = track(&mut state, &found, 2300, 1800);
         assert_eq!(due[0].1, 500);
+    }
+
+    #[test]
+    fn a_physical_phone_is_never_due() {
+        let mut state = State::default();
+        let mut phone = device("SERIAL", "Pixel_8 (SERIAL)", true, true);
+        phone.physical = true;
+        phone.platform = Platform::Android;
+        assert!(track(&mut state, &[phone], 1_000_000, 0).is_empty());
+        assert!(state.device_first_unleased.is_empty());
     }
 
     #[test]

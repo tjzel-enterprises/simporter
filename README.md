@@ -19,8 +19,19 @@ A device is claimable only if its name carries the `Agent` suffix:
 - iOS simulator: `iPhone 17 Pro Agent 1`
 - Android AVD: `Pixel_9_Agent_1`
 
-Everything else is reported as `unmanaged` and can never be leased. Your own simulators are
-invisible to every agent.
+Every other simulator and emulator is reported as `unmanaged` and can never be leased. Your own
+simulators are invisible to every agent.
+
+Physical Android phones are the exception. Every phone that `adb devices` shows as ready is listed
+in the `physical` pool, with the adb serial as its id. A claim without `--device` never picks a
+phone, so an agent gets one only when it names it:
+
+```sh
+simporter claim --platform android --device 39251FDJH00EH2
+```
+
+The device shutdown of `simporter gc` never touches a phone. Plugging a phone in makes it
+claimable, so unplug it, or turn off USB debugging, when agents must not use it.
 
 ## Agent protocol
 

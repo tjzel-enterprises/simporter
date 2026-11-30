@@ -22,6 +22,7 @@ pub fn discover() -> Result<Vec<Device>> {
                 platform: Platform::Ios,
                 running: entry.state == "Booted",
                 managed: false,
+                physical: false,
                 serial: None,
             });
         }
