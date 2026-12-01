@@ -26,6 +26,8 @@ Hold a simporter lease before you do any of these:
    carries the `Agent` suffix are shared. Every other simulator belongs to the human at the
    keyboard. A physical phone is yours only after you claim it by its serial (see below).
 4. **Release when you finish**, or hold the lease under `simporter run` so it releases itself.
+   Shut the device down as soon as no more work for it is queued (see "When you finish with a
+   device").
 5. **Run heavy work through `simporter heavy`.** See "Heavy work" below.
 
 ## With argent
@@ -81,6 +83,20 @@ Pass the granted port everywhere: to `--port` on the bundler, and to every debug
 call that would otherwise default to 8081.
 
 A lease lasts 30 minutes. For longer work run `simporter renew`.
+
+## When you finish with a device
+
+When no more work for a device is queued, for example after a test run or a measurement, shut it
+down at once. An idle simulator or emulator still uses CPU and memory. Then release the lease.
+
+```sh
+xcrun simctl shutdown "$SIMPORTER_DEVICE_ID"     # iOS simulator: the id is its UDID
+adb -s <emulator serial> emu kill                # Android emulator: the serial from `adb devices`
+simporter release "$SIMPORTER_CLAIM_ID"
+```
+
+Shut down only a device that you leased. Never shut down a physical phone, and never a device
+that another agent holds. Boot it again when you need it later.
 
 ## Physical Android phones
 
