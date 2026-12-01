@@ -262,6 +262,11 @@ fn render(kind: Kind, mode: Mode) -> String {
 }
 
 fn infer_mode(path: &Path) -> Mode {
+    if let Ok(current) = std::fs::read_to_string(path)
+        && (current.contains(BEGIN) || !current.trim_start().starts_with("# simporter"))
+    {
+        return Mode::Block;
+    }
     let shared = [
         "AGENTS.md",
         "CLAUDE.md",
@@ -562,6 +567,47 @@ mod tests {
         assert_eq!(plan.len(), 1);
         assert_eq!(plan[0].kind, Kind::Skill);
         assert_eq!(plan[0].path, PathBuf::from("/x/skills/simporter/SKILL.md"));
+    }
+
+    #[test]
+    fn a_target_with_the_block_keeps_its_other_text_whatever_its_name() {
+        let root = crate::testing::temp_dir("rule-renamed");
+        let target = root.join("global-instructions.md");
+        let before = format!("# Global rules\n\nkeep me\n\n{BEGIN}\nOLD\n{END}\n\n# After\n");
+        std::fs::write(&target, &before).unwrap();
+        assert_eq!(infer_mode(&target), Mode::Block);
+        let entries = explicit(std::slice::from_ref(&target), &[]).unwrap();
+        apply(&entries[0]).unwrap();
+        let written = std::fs::read_to_string(&target).unwrap();
+        assert!(
+            written.starts_with("# Global rules\n\nkeep me\n\n"),
+            "{written}"
+        );
+        assert!(written.ends_with("\n\n# After\n"), "{written}");
+        assert!(written.contains(TEXT.trim_end()));
+        assert!(!written.contains("OLD"));
+    }
+
+    #[test]
+    fn a_foreign_file_is_never_overwritten() {
+        let root = crate::testing::temp_dir("rule-foreign");
+        let target = root.join("notes.md");
+        std::fs::write(&target, "# My notes\n").unwrap();
+        assert_eq!(infer_mode(&target), Mode::Block);
+        let entries = explicit(std::slice::from_ref(&target), &[]).unwrap();
+        apply(&entries[0]).unwrap();
+        let written = std::fs::read_to_string(&target).unwrap();
+        assert!(written.starts_with("# My notes\n"), "{written}");
+        assert!(written.contains(BEGIN));
+    }
+
+    #[test]
+    fn an_own_rule_file_and_a_new_file_stay_dedicated() {
+        let root = crate::testing::temp_dir("rule-own");
+        let own = root.join("simporter.md");
+        std::fs::write(&own, TEXT).unwrap();
+        assert_eq!(infer_mode(&own), Mode::Own);
+        assert_eq!(infer_mode(&root.join("missing.md")), Mode::Own);
     }
 
     #[test]
